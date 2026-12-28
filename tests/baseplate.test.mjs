@@ -1,7 +1,26 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {spawnSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import {run} from '../baseplate-check.mjs'
 const root='/Workspace/Baseplate'
+test('wrapper preserves STOP status when Node exits with code 2',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'gd wrapper '))
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const win=process.platform==='win32'
+ const wrapper=win?'Baseplate-Windows.cmd':'Baseplate-Mac.command'
+ const file=fileURLToPath(new URL('../'+wrapper,import.meta.url))
+ const stub=join(dir,'stop.cjs')
+ writeFileSync(stub,'process.exit(2)')
+ const result=spawnSync(win?'cmd.exe':'sh',win?['/d','/c',wrapper]:[file],{
+   cwd:fileURLToPath(new URL('../',import.meta.url)),input:'\n',timeout:8000,
+   env:{...process.env,NODE_OPTIONS:'--require "'+stub.replaceAll('\\','/')+'"'}
+ })
+ assert.equal(result.status,2)
+})
 const fresh={id:'id-456',name:'Baseplate',mode:'Edit',persistedToCloud:false}
 function setup(answers,place='0:Baseplate',move=false,listing=()=>[fresh]) {
   const calls=[], log=[]

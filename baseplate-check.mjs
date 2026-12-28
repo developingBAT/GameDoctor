@@ -6,7 +6,9 @@ import {compare,scene} from './src/engine.mjs'
 
 const root='/Workspace/Baseplate'
 function windows(text) {
-  const {studios}=JSON.parse(text)
+  let studios
+  try {studios=JSON.parse(text)?.studios}
+  catch {throw Error('Expected a structured Studio list. No capture attempted.')}
   if(!Array.isArray(studios)||!studios.length) throw Error('No Studio windows available.')
   return studios
 }
